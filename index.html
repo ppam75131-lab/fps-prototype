@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070b12" />
+    <title>Blackout Protocol — FPS Prototype</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="game"></div>
+
+      <div id="hud" class="hidden">
+        <div class="hud-top">
+          <div class="hud-brand">BLACKOUT <span>//</span> PROTOCOL</div>
+          <div id="objective" class="objective">ELIMINATE HOSTILES</div>
+          <div class="hud-stats">
+            <div class="score-label">SCORE <span id="score">00000</span></div>
+            <div class="wave-label">WAVE <span id="wave">1</span><small>/3</small></div>
+          </div>
+        </div>
+
+        <canvas id="minimap" width="180" height="180"></canvas>
+
+        <div id="crosshair" class="crosshair">
+          <i></i><i></i><i></i><i></i><b></b>
+        </div>
+        <div id="hitmarker" class="hitmarker"><i></i><i></i><i></i><i></i></div>
+
+        <div class="hud-bottom">
+          <div class="health-panel">
+            <div class="panel-label"><span>VITALS</span><strong id="health">100</strong></div>
+            <div class="health-track"><div id="health-fill"></div></div>
+            <div class="panel-sub">OPERATOR 01</div>
+          </div>
+
+          <div id="kill-feed" class="kill-feed"></div>
+
+          <div class="ammo-panel">
+            <div class="panel-label"><span>5.56 AUTO</span><strong id="ammo">30</strong></div>
+            <div class="ammo-line"><span id="reserve">120</span><small>RESERVE</small></div>
+          </div>
+        </div>
+
+        <div class="controls-hint">WASD MOVE · MOUSE AIM · LMB FIRE · RMB ADS · R RELOAD · SHIFT SPRINT</div>
+        <div id="damage-vignette" class="damage-vignette"></div>
+      </div>
+
+      <div id="menu" class="overlay">
+        <div class="menu-card">
+          <div class="eyebrow">TACTICAL BROWSER PROTOTYPE</div>
+          <h1>BLACKOUT<br /><span>PROTOCOL</span></h1>
+          <p>Clear three hostile waves in a close-quarters training zone. Stay mobile, use cover, and watch your ammo.</p>
+          <button id="start-button" class="primary">DEPLOY</button>
+          <div class="menu-controls">
+            <div><b>WASD</b><span>MOVE</span></div>
+            <div><b>MOUSE</b><span>AIM / FIRE</span></div>
+            <div><b>RMB</b><span>AIM DOWN SIGHT</span></div>
+            <div><b>R</b><span>RELOAD</span></div>
+          </div>
+        </div>
+        <div class="menu-side">BUILD 0.1 // SINGLE PLAYER</div>
+      </div>
+
+      <div id="pause" class="overlay hidden">
+        <div class="menu-card compact">
+          <div class="eyebrow">SIMULATION PAUSED</div>
+          <h2>HOLD POSITION</h2>
+          <button id="resume-button" class="primary">RESUME</button>
+          <button id="pause-restart" class="secondary">RESTART MISSION</button>
+          <button id="pause-menu" class="ghost">MAIN MENU</button>
+        </div>
+      </div>
+
+      <div id="end" class="overlay hidden">
+        <div class="menu-card compact">
+          <div class="eyebrow">AFTER ACTION REPORT</div>
+          <h2 id="result-title">MISSION FAILED</h2>
+          <p id="result-copy">Operator down. Redeploy and try again.</p>
+          <div class="score-block"><span>SCORE</span><strong id="final-score">0</strong></div>
+          <button id="end-restart" class="primary">REDEPLOY</button>
+          <button id="end-menu" class="ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
