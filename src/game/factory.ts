@@ -19,6 +19,12 @@ export interface WeaponModel {
   muzzleLight: THREE.PointLight;
 }
 
+export interface HealthBar {
+  sprite: THREE.Sprite;
+  setRatio: (ratio: number) => void;
+  dispose: () => void;
+}
+
 function addBox(
   scene: THREE.Scene,
   world: World,
@@ -263,4 +269,37 @@ export function createWeaponModel(): WeaponModel {
   group.add(fillLight);
 
   return { group, muzzle, muzzleFlash, muzzleLight };
+}
+
+export function createHealthBar(): HealthBar {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 16;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Missing health bar context');
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(1.1, 0.14, 1);
+
+  const setRatio = (ratio: number): void => {
+    const clamped = THREE.MathUtils.clamp(ratio, 0, 1);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = 'rgba(5, 10, 15, 0.85)';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = clamped > 0.5 ? '#7cebf5' : clamped > 0.25 ? '#ffb34d' : '#ff5a4d';
+    context.fillRect(2, 2, (canvas.width - 4) * clamped, canvas.height - 4);
+    texture.needsUpdate = true;
+  };
+
+  setRatio(1);
+
+  return {
+    sprite,
+    setRatio,
+    dispose: () => {
+      texture.dispose();
+      material.dispose();
+    },
+  };
 }

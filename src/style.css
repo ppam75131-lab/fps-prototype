@@ -86,6 +86,43 @@ body {
   font-size: 13px;
 }
 
+.hud-stats {
+  justify-self: end;
+  display: flex;
+  align-items: start;
+  gap: 22px;
+}
+
+.hud-stats .wave-label {
+  justify-self: auto;
+}
+
+.score-label {
+  color: #8ea2ac;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-align: right;
+}
+
+.score-label span {
+  display: block;
+  margin-top: 4px;
+  color: #ffcf8a;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+#minimap {
+  position: absolute;
+  top: 86px;
+  right: 28px;
+  width: 160px;
+  height: 160px;
+  border: 1px solid #55d6e855;
+  background: #050c12cc;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
 .crosshair,
 .hitmarker {
   position: absolute;
@@ -459,7 +496,8 @@ button.ghost {
   }
 
   .controls-hint,
-  .kill-feed {
+  .kill-feed,
+  #minimap {
     display: none;
   }
 

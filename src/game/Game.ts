@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AudioManager } from './Audio';
-import { createEnemyModel, createWorld, createWeaponModel } from './factory';
-import type { EnemyModel, WeaponModel, World } from './factory';
+import { createEnemyModel, createHealthBar, createWorld, createWeaponModel } from './factory';
+import type { EnemyModel, HealthBar, WeaponModel, World } from './factory';
 
 type GameState = 'menu' | 'playing' | 'paused' | 'gameover' | 'victory';
 
@@ -9,6 +9,7 @@ interface Enemy {
   group: THREE.Group;
   hitMeshes: THREE.Mesh[];
   health: number;
+  healthBar: HealthBar;
   speed: number;
   cooldown: number;
   alive: boolean;
@@ -20,6 +21,7 @@ interface Effect {
   life: number;
   maxLife: number;
   velocity?: THREE.Vector3;
+  growth?: number;
 }
 
 interface UI {
@@ -29,6 +31,8 @@ interface UI {
   end: HTMLElement;
   objective: HTMLElement;
   wave: HTMLElement;
+  score: HTMLElement;
+  minimap: HTMLCanvasElement;
   health: HTMLElement;
   healthFill: HTMLElement;
   ammo: HTMLElement;
@@ -55,6 +59,7 @@ export class Game {
   private readonly keys = new Set<string>();
   private readonly playerPosition: THREE.Vector3;
   private readonly ui: UI;
+  private readonly minimapContext: CanvasRenderingContext2D;
   private readonly tempVector = new THREE.Vector3();
   private readonly tempVector2 = new THREE.Vector3();
   private state: GameState = 'menu';
@@ -108,6 +113,9 @@ export class Game {
     this.camera.add(this.weapon.group);
 
     this.ui = this.getUI();
+    const minimapContext = this.ui.minimap.getContext('2d');
+    if (!minimapContext) throw new Error('Missing minimap context');
+    this.minimapContext = minimapContext;
     this.bindEvents();
     this.updateCamera();
     this.updateHUD();
@@ -128,6 +136,8 @@ export class Game {
       end: this.byId('end'),
       objective: this.byId('objective'),
       wave: this.byId('wave'),
+      score: this.byId('score'),
+      minimap: this.byId<HTMLCanvasElement>('minimap'),
       health: this.byId('health'),
       healthFill: this.byId('health-fill'),
       ammo: this.byId('ammo'),
@@ -471,6 +481,7 @@ export class Game {
 
   private damageEnemy(enemy: Enemy, amount: number, headshot: boolean): void {
     enemy.health -= amount;
+    enemy.healthBar.setRatio(Math.max(0, enemy.health / 100));
     this.audio.hit(headshot);
     this.hitMarkerTimer = 0.12;
     this.ui.hitmarker.classList.add('active');
@@ -481,11 +492,14 @@ export class Game {
   private killEnemy(enemy: Enemy, headshot: boolean): void {
     enemy.alive = false;
     this.scene.remove(enemy.group);
+    this.scene.remove(enemy.healthBar.sprite);
+    enemy.healthBar.dispose();
     this.enemies = this.enemies.filter((item) => item !== enemy);
     this.score += headshot ? 150 : 100;
     this.killFeedTimer = 2;
     this.ui.killFeed.textContent = headshot ? 'HOSTILE DOWN // HEADSHOT' : 'HOSTILE DOWN';
-    this.spawnImpact(enemy.group.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xff8a3d);
+    this.spawnImpact(enemy.group.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xff8a3d, 16, 0.12);
+    this.spawnDeathRing(enemy.group.position);
 
     if (this.enemies.length === 0 && !this.betweenWaves) {
       if (this.wave >= 3) {
@@ -503,6 +517,7 @@ export class Game {
       if (!enemy.alive) continue;
       enemy.cooldown -= delta;
       const enemyPosition = enemy.group.position;
+      enemy.healthBar.sprite.position.set(enemyPosition.x, 2.1, enemyPosition.z);
       const toPlayer = this.tempVector.set(
         this.playerPosition.x - enemyPosition.x,
         0,
@@ -595,10 +610,13 @@ export class Game {
   private spawnEnemy(position: THREE.Vector3): void {
     const model: EnemyModel = createEnemyModel();
     model.group.position.copy(position);
+    const healthBar = createHealthBar();
+    healthBar.sprite.position.set(position.x, 2.1, position.z);
     const enemy: Enemy = {
       group: model.group,
       hitMeshes: model.hitMeshes,
       health: 100,
+      healthBar,
       speed: 1.6 + Math.random() * 0.5,
       cooldown: 1 + Math.random() * 2,
       alive: true,
@@ -607,6 +625,7 @@ export class Game {
       mesh.userData.enemy = enemy;
     });
     this.scene.add(model.group);
+    this.scene.add(healthBar.sprite);
     this.enemies.push(enemy);
   }
 
@@ -636,9 +655,70 @@ export class Game {
     this.ui.ammo.textContent = this.reloading ? '--' : this.ammo.toString().padStart(2, '0');
     this.ui.reserve.textContent = this.reserve.toString();
     this.ui.wave.textContent = this.wave.toString();
+    this.ui.score.textContent = this.score.toString().padStart(5, '0');
     if (this.state === 'playing' && !this.betweenWaves) {
       this.ui.objective.textContent = `WAVE ${this.wave}/3 // HOSTILES ${this.enemies.length}`;
     }
+    this.updateMinimap();
+  }
+
+  private updateMinimap(): void {
+    const context = this.minimapContext;
+    const canvas = this.ui.minimap;
+    const width = canvas.width;
+    const height = canvas.height;
+    const mapX = (x: number): number => ((x + 40) / 80) * width;
+    const mapY = (z: number): number => ((z + 40) / 80) * height;
+
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = 'rgba(5, 12, 18, 0.78)';
+    context.fillRect(0, 0, width, height);
+
+    context.strokeStyle = 'rgba(85, 214, 232, 0.18)';
+    context.lineWidth = 1;
+    for (let i = 1; i < 4; i += 1) {
+      context.beginPath();
+      context.moveTo((width * i) / 4, 0);
+      context.lineTo((width * i) / 4, height);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(0, (height * i) / 4);
+      context.lineTo(width, (height * i) / 4);
+      context.stroke();
+    }
+
+    context.fillStyle = 'rgba(130, 155, 170, 0.35)';
+    this.world.colliders.forEach((box) => {
+      context.fillRect(
+        mapX(box.min.x),
+        mapY(box.min.z),
+        ((box.max.x - box.min.x) / 80) * width,
+        ((box.max.z - box.min.z) / 80) * height,
+      );
+    });
+
+    this.enemies.forEach((enemy) => {
+      if (!enemy.alive) return;
+      const distance = enemy.group.position.distanceTo(this.playerPosition);
+      if (distance > 32) return;
+      context.beginPath();
+      context.arc(mapX(enemy.group.position.x), mapY(enemy.group.position.z), 3, 0, Math.PI * 2);
+      context.fillStyle = distance < 15 ? '#ff7a45' : '#ffb34d';
+      context.fill();
+    });
+
+    context.save();
+    context.translate(mapX(this.playerPosition.x), mapY(this.playerPosition.z));
+    context.rotate(-this.yaw);
+    context.beginPath();
+    context.moveTo(0, -7);
+    context.lineTo(5, 6);
+    context.lineTo(0, 3);
+    context.lineTo(-5, 6);
+    context.closePath();
+    context.fillStyle = '#7cebf5';
+    context.fill();
+    context.restore();
   }
 
   private spawnTracer(start: THREE.Vector3, end: THREE.Vector3, color: number): void {
@@ -649,8 +729,7 @@ export class Game {
     this.effects.push({ object: line, material, life: 0.08, maxLife: 0.08 });
   }
 
-  private spawnImpact(position: THREE.Vector3, color: number): void {
-    const count = 8;
+  private spawnImpact(position: THREE.Vector3, color: number, count = 8, size = 0.08): void {
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i += 1) {
       positions[i * 3] = position.x + (Math.random() - 0.5) * 0.25;
@@ -659,7 +738,7 @@ export class Game {
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const material = new THREE.PointsMaterial({ color, size: 0.08, transparent: true, opacity: 1 });
+    const material = new THREE.PointsMaterial({ color, size, transparent: true, opacity: 1 });
     const points = new THREE.Points(geometry, material);
     this.scene.add(points);
     this.effects.push({
@@ -671,11 +750,27 @@ export class Game {
     });
   }
 
+  private spawnDeathRing(position: THREE.Vector3): void {
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xff7a45,
+      transparent: true,
+      opacity: 0.8,
+      side: THREE.DoubleSide,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.35, 24), material);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.copy(position);
+    ring.position.y = 0.05;
+    this.scene.add(ring);
+    this.effects.push({ object: ring, material, life: 0.5, maxLife: 0.5, growth: 3 });
+  }
+
   private updateEffects(delta: number): void {
     for (let i = this.effects.length - 1; i >= 0; i -= 1) {
       const effect = this.effects[i];
       effect.life -= delta;
       if (effect.velocity) effect.object.position.addScaledVector(effect.velocity, delta);
+      if (effect.growth) effect.object.scale.addScalar(effect.growth * delta);
       effect.material.opacity = Math.max(0, effect.life / effect.maxLife);
       if (effect.life <= 0) {
         this.scene.remove(effect.object);
@@ -689,7 +784,11 @@ export class Game {
   }
 
   private clearEnemies(): void {
-    this.enemies.forEach((enemy) => this.scene.remove(enemy.group));
+    this.enemies.forEach((enemy) => {
+      this.scene.remove(enemy.group);
+      this.scene.remove(enemy.healthBar.sprite);
+      enemy.healthBar.dispose();
+    });
     this.enemies = [];
   }
 

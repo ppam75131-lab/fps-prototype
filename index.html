@@ -14,8 +14,13 @@
         <div class="hud-top">
           <div class="hud-brand">BLACKOUT <span>//</span> PROTOCOL</div>
           <div id="objective" class="objective">ELIMINATE HOSTILES</div>
-          <div class="wave-label">WAVE <span id="wave">1</span><small>/3</small></div>
+          <div class="hud-stats">
+            <div class="score-label">SCORE <span id="score">00000</span></div>
+            <div class="wave-label">WAVE <span id="wave">1</span><small>/3</small></div>
+          </div>
         </div>
+
+        <canvas id="minimap" width="180" height="180"></canvas>
 
         <div id="crosshair" class="crosshair">
           <i></i><i></i><i></i><i></i><b></b>
