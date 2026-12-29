@@ -91,11 +91,11 @@ export class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.toneMappingExposure = 1.25;
     document.getElementById('game')?.appendChild(this.renderer.domElement);
 
-    this.scene.background = new THREE.Color(0x070b12);
-    this.scene.fog = new THREE.Fog(0x070b12, 28, 95);
+    this.scene.background = new THREE.Color(0x1d3043);
+    this.scene.fog = new THREE.Fog(0x1d3043, 35, 120);
 
     this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 200);
     this.camera.rotation.order = 'YXZ';
@@ -417,7 +417,7 @@ export class Game {
     this.audio.shoot();
     this.muzzleTimer = 0.045;
     this.weapon.muzzleFlash.visible = true;
-    this.weapon.muzzleLight.intensity = 3;
+    this.weapon.muzzleLight.intensity = 5;
 
     this.scene.updateMatrixWorld();
     const origin = this.camera.getWorldPosition(new THREE.Vector3());

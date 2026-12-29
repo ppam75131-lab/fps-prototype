@@ -64,10 +64,10 @@ export function createWorld(scene: THREE.Scene): World {
     playerStart: new THREE.Vector3(0, 0, 32),
   };
 
-  scene.add(new THREE.HemisphereLight(0xa9cfff, 0x11151a, 1.35));
+  scene.add(new THREE.HemisphereLight(0xd8efff, 0x5a4c3f, 2.2));
 
-  const sun = new THREE.DirectionalLight(0xffdfb5, 2.1);
-  sun.position.set(24, 36, 18);
+  const sun = new THREE.DirectionalLight(0xfff0d2, 3.4);
+  sun.position.set(24, 42, 18);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -45;
@@ -76,23 +76,39 @@ export function createWorld(scene: THREE.Scene): World {
   sun.shadow.camera.bottom = -45;
   scene.add(sun);
 
+  const fill = new THREE.DirectionalLight(0x8fcfff, 1.1);
+  fill.position.set(-28, 20, -24);
+  scene.add(fill);
+
+  const areaLights: Array<{ position: [number, number, number]; color: number }> = [
+    { position: [-30, 6, -30], color: 0x55d6e8 },
+    { position: [30, 6, -30], color: 0xff9d4d },
+    { position: [-30, 6, 30], color: 0xff9d4d },
+    { position: [30, 6, 30], color: 0x55d6e8 },
+  ];
+  areaLights.forEach(({ position, color }) => {
+    const light = new THREE.PointLight(color, 65, 28, 2);
+    light.position.set(...position);
+    scene.add(light);
+  });
+
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(90, 90),
-    new THREE.MeshStandardMaterial({ color: 0x171e23, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0x3a464e, roughness: 0.96 }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
   world.raycastMeshes.push(ground);
 
-  const grid = new THREE.GridHelper(90, 90, 0x31454f, 0x202d34);
+  const grid = new THREE.GridHelper(90, 90, 0x5b7280, 0x3b4d57);
   grid.position.y = 0.012;
   scene.add(grid);
 
-  const concrete = new THREE.MeshStandardMaterial({ color: 0x3b454b, roughness: 0.92 });
-  const darkConcrete = new THREE.MeshStandardMaterial({ color: 0x242d33, roughness: 0.95 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x46545c, roughness: 0.55, metalness: 0.45 });
-  const crate = new THREE.MeshStandardMaterial({ color: 0x514b3d, roughness: 0.9 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x748189, roughness: 0.9 });
+  const darkConcrete = new THREE.MeshStandardMaterial({ color: 0x4b5a64, roughness: 0.92 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x82939d, roughness: 0.45, metalness: 0.35 });
+  const crate = new THREE.MeshStandardMaterial({ color: 0x8a7556, roughness: 0.88 });
 
   addBox(scene, world, [80, 4, 1], [0, 2, -40], darkConcrete);
   addBox(scene, world, [80, 4, 1], [0, 2, 40], darkConcrete);
@@ -122,8 +138,11 @@ export function createWorld(scene: THREE.Scene): World {
   addStrip(scene, [8, 0.08, 0.08], [-20, 4.7, -13.95], 0x55d6e8);
   addStrip(scene, [0.08, 0.08, 7], [14.95, 5.4, 10], 0xff9d4d);
   addStrip(scene, [10, 0.08, 0.08], [0, 3.7, -26.95], 0x55d6e8);
+  addStrip(scene, [12, 0.02, 0.12], [0, 0.03, 24], 0x55d6e8);
+  addStrip(scene, [0.12, 0.02, 12], [-12, 0.03, 12], 0xff9d4d);
+  addStrip(scene, [8, 0.02, 0.12], [12, 0.03, -12], 0x55d6e8);
 
-  const beaconMaterial = new THREE.MeshBasicMaterial({ color: 0xff9d4d });
+  const beaconMaterial = new THREE.MeshBasicMaterial({ color: 0xffb34d });
   [[-34, -34], [34, -34], [-34, 34], [34, 34]].forEach(([x, z]) => {
     const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 8), beaconMaterial);
     beacon.position.set(x, 1.2, z);
@@ -136,9 +155,10 @@ export function createWorld(scene: THREE.Scene): World {
 export function createEnemyModel(): EnemyModel {
   const group = new THREE.Group();
   const hitMeshes: THREE.Mesh[] = [];
-  const uniform = new THREE.MeshStandardMaterial({ color: 0x293238, roughness: 0.86 });
-  const armor = new THREE.MeshStandardMaterial({ color: 0x3d484d, roughness: 0.7, metalness: 0.15 });
-  const visor = new THREE.MeshStandardMaterial({ color: 0xff8a3d, emissive: 0xff5a1f, emissiveIntensity: 2 });
+  const uniform = new THREE.MeshStandardMaterial({ color: 0x46586a, roughness: 0.8 });
+  const armor = new THREE.MeshStandardMaterial({ color: 0x93a4ae, roughness: 0.55, metalness: 0.25 });
+  const accent = new THREE.MeshStandardMaterial({ color: 0xff7a45, emissive: 0x8f2508, emissiveIntensity: 0.8, roughness: 0.5 });
+  const visor = new THREE.MeshStandardMaterial({ color: 0xffb34d, emissive: 0xff5a1f, emissiveIntensity: 3 });
 
   const addPart = (geometry: THREE.BufferGeometry, material: THREE.Material, position: [number, number, number], part: string): THREE.Mesh => {
     const mesh = new THREE.Mesh(geometry, material);
@@ -152,6 +172,9 @@ export function createEnemyModel(): EnemyModel {
 
   addPart(new THREE.CapsuleGeometry(0.34, 0.65, 4, 8), uniform, [0, 1.15, 0], 'body');
   addPart(new THREE.BoxGeometry(0.62, 0.55, 0.42), armor, [0, 1.2, -0.02], 'body');
+  addPart(new THREE.BoxGeometry(0.46, 0.12, 0.06), accent, [0, 1.28, -0.25], 'body');
+  addPart(new THREE.BoxGeometry(0.24, 0.18, 0.38), armor, [-0.43, 1.46, 0], 'body');
+  addPart(new THREE.BoxGeometry(0.24, 0.18, 0.38), armor, [0.43, 1.46, 0], 'body');
   addPart(new THREE.SphereGeometry(0.23, 12, 8), uniform, [0, 1.83, 0], 'head');
   addPart(new THREE.BoxGeometry(0.3, 0.09, 0.08), visor, [0, 1.85, -0.2], 'head');
 
@@ -165,16 +188,34 @@ export function createEnemyModel(): EnemyModel {
   leftArm.rotation.z = -0.18;
   rightArm.rotation.z = 0.18;
 
+  addPart(new THREE.BoxGeometry(0.2, 0.1, 0.24), accent, [-0.18, 0.62, 0], 'body');
+  addPart(new THREE.BoxGeometry(0.2, 0.1, 0.24), accent, [0.18, 0.62, 0], 'body');
   addPart(new THREE.BoxGeometry(0.12, 0.14, 0.75), armor, [0.34, 1.18, -0.34], 'body');
+
+  const marker = new THREE.Mesh(
+    new THREE.ConeGeometry(0.12, 0.26, 4),
+    new THREE.MeshBasicMaterial({ color: 0xff8a3d }),
+  );
+  marker.position.set(0, 2.25, 0);
+  marker.rotation.x = Math.PI;
+  group.add(marker);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.42, 0.52, 24),
+    new THREE.MeshBasicMaterial({ color: 0xff8a3d, transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.03;
+  group.add(ring);
 
   return { group, hitMeshes };
 }
 
 export function createWeaponModel(): WeaponModel {
   const group = new THREE.Group();
-  const body = new THREE.MeshStandardMaterial({ color: 0x252d32, roughness: 0.48, metalness: 0.65 });
-  const polymer = new THREE.MeshStandardMaterial({ color: 0x151b1f, roughness: 0.85 });
-  const accent = new THREE.MeshStandardMaterial({ color: 0x55d6e8, emissive: 0x1b7f8c, emissiveIntensity: 0.7 });
+  const body = new THREE.MeshStandardMaterial({ color: 0x53636e, roughness: 0.35, metalness: 0.7, emissive: 0x101820, emissiveIntensity: 0.35 });
+  const polymer = new THREE.MeshStandardMaterial({ color: 0x303b42, roughness: 0.75, emissive: 0x0b1115, emissiveIntensity: 0.3 });
+  const accent = new THREE.MeshStandardMaterial({ color: 0x7cebf5, emissive: 0x2bb7c9, emissiveIntensity: 1.4 });
 
   const addPart = (size: [number, number, number], position: [number, number, number], material: THREE.Material, rotation: [number, number, number] = [0, 0, 0]): THREE.Mesh => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
@@ -193,6 +234,8 @@ export function createWeaponModel(): WeaponModel {
   addPart([0.08, 0.12, 0.26], [0, 0.16, -0.18], body);
   addPart([0.1, 0.04, 0.08], [0, 0.24, -0.18], accent);
   addPart([0.22, 0.03, 0.32], [0, 0.11, -0.52], accent);
+  addPart([0.24, 0.04, 0.4], [0, -0.1, -0.2], accent);
+  addPart([0.06, 0.06, 0.5], [0.11, 0.02, -0.72], accent);
 
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.58, 10), body);
   barrel.rotation.x = Math.PI / 2;
@@ -204,7 +247,7 @@ export function createWeaponModel(): WeaponModel {
   group.add(muzzle);
 
   const muzzleFlash = new THREE.Mesh(
-    new THREE.SphereGeometry(0.09, 8, 6),
+    new THREE.SphereGeometry(0.12, 8, 6),
     new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95 }),
   );
   muzzleFlash.position.copy(muzzle.position);
@@ -214,6 +257,10 @@ export function createWeaponModel(): WeaponModel {
   const muzzleLight = new THREE.PointLight(0xffa64d, 0, 4);
   muzzleLight.position.copy(muzzle.position);
   group.add(muzzleLight);
+
+  const fillLight = new THREE.PointLight(0xbfefff, 1.2, 2, 2);
+  fillLight.position.set(0.3, 0.4, 0.4);
+  group.add(fillLight);
 
   return { group, muzzle, muzzleFlash, muzzleLight };
 }
